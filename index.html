@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="ro" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PageFlow — Studio Documente PDF • Word • PowerPoint</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Subtle Modern Gradient Backdrop -->
+  <div class="aurora-orb orb-1"></div>
+  <div class="aurora-orb orb-2"></div>
+
+  <!-- Top App Bar -->
+  <header class="titlebar">
+    <div class="titlebar-brand">
+      <button class="top-icon-btn no-drag" id="btnToggleSidebar" title="Arată / Ascunde meniul lateral" style="margin-right:2px;">☰</button>
+      <div class="brand-logo">
+        <svg viewBox="0 0 36 36" width="26" height="26">
+          <defs>
+            <linearGradient id="docGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="100%" stop-color="#6366f1" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="32" height="32" rx="10" fill="rgba(99,102,241,0.16)" stroke="url(#docGrad)" stroke-width="2"/>
+          <path d="M11 9h9l5 5v13a1 1 0 0 1-1 1H11a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1z" fill="none" stroke="url(#docGrad)" stroke-width="2"/>
+          <path d="M19 9v5h5M13 18h10M13 22h7" stroke="url(#docGrad)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-titles">
+        <span class="brand-name">PageFlow</span>
+        <span class="brand-tag">PDF • Word • PowerPoint • OCR</span>
+      </div>
+
+      <!-- Live Engine Activity Indicator -->
+      <div class="status-pulse-pill" id="statusPulsePill" title="Stare procesare documente">
+        <span class="status-dot"></span>
+        <span class="status-text" id="statusPulseText">Pregătit</span>
+      </div>
+    </div>
+
+    <!-- Global Save Destination Control (Electron) / Web Privacy Pill (Web) -->
+    <div class="titlebar-center no-drag">
+      <div class="save-bar-pill electron-only">
+        <span class="save-bar-label">Salvare:</span>
+        <select id="globalSaveModeSelect" class="save-mode-select" title="Alege unde se salvează fișierele procesate">
+          <option value="app_folder">📁 Folderul Aplicației (Salvari/)</option>
+          <option value="ask_every_time">❓ Întreabă de fiecare dată</option>
+          <option value="custom_folder">📌 Folder Personalizat</option>
+        </select>
+        <button class="pill-icon-btn" id="btnPickCustomFolder" title="Schimbă folderul personalizat" style="display:none;">⚙️</button>
+        <button class="pill-action-btn" id="btnOpenSavesRoot" title="Deschide folderul cu toate salvările">
+          <span>📂 Salvări</span>
+        </button>
+      </div>
+      <div class="web-privacy-pill web-only" style="display:none;" title="Fișierele tale sunt procesate 100% local în browser, fără să fie trimise pe vreun server.">
+        <span>🔒 100% Privat în Browser • Funcționează pe Windows, Mac &amp; Tabletă</span>
+      </div>
+    </div>
+
+    <!-- Window Actions -->
+    <div class="titlebar-controls no-drag">
+      <button class="pill-action-btn" id="btnOpenCmdPalette" title="Căutare rapidă unelte (Ctrl+K / ⌘K)">
+        ⌘K Căutare
+      </button>
+      <button class="pill-action-btn" id="btnQuickOpenViewer" title="Deschide rapid un fișier în Viewer (Ctrl+O / ⌘O)">
+        👁️ Deschide Fișier
+      </button>
+      <button class="top-icon-btn" id="btnToggleSound" title="Sunete discrete active">🔊</button>
+      <button class="top-icon-btn" id="btnToggleHistory" title="Istoric fișiere procesate recent">
+        🕒 <span class="badge-mini" id="historyCountBadge">0</span>
+      </button>
+      <button class="top-icon-btn" id="btnToggleTheme" title="Schimbă tema Întunecată / Luminoasă">☀️</button>
+      <div class="win-divider electron-only"></div>
+      <button class="win-btn electron-only" id="winMin" title="Minimizează">&#x2014;</button>
+      <button class="win-btn electron-only" id="winMax" title="Maximizează">&#x25A1;</button>
+      <button class="win-btn win-close electron-only" id="winClose" title="Închide">&#x2715;</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Layout -->
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="appSidebar">
+      <div class="nav-group-label">CITIRE &amp; COMPARARE</div>
+      <nav class="nav-list">
+        <button class="nav-item" data-tab="viewer">
+          <span class="nav-icon">👁️</span>
+          <div class="nav-text">
+            <span class="nav-title">Viewer Documente</span>
+            <span class="nav-sub">Tab-uri • Zoom • Adnotări</span>
+          </div>
+        </button>
+
+        <button class="nav-item" data-tab="compare">
+          <span class="nav-icon">📖</span>
+          <div class="nav-text">
+            <span class="nav-title">Comparare Paralelă</span>
+            <span class="nav-sub">2 fișiere față în față</span>
+          </div>
+        </button>
+      </nav>
+
+      <div class="nav-group-label" style="margin-top: 14px;">CONVERSIE &amp; EDITARE</div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="convert">
+          <span class="nav-icon">🔄</span>
+          <div class="nav-text">
+            <span class="nav-title">Convertor Universal</span>
+            <span class="nav-sub">PDF ↔ Word ↔ PPTX ↔ Imagini</span>
+          </div>
+        </button>
+
+        <button class="nav-item" data-tab="organizer">
+          <span class="nav-icon">🧩</span>
+          <div class="nav-text">
+            <span class="nav-title">Unește &amp; Pagini PDF</span>
+            <span class="nav-sub">Merge • Rotire • Watermark</span>
+          </div>
+        </button>
+
+        <button class="nav-item" data-tab="split">
+          <span class="nav-icon">✂️</span>
+          <div class="nav-text">
+            <span class="nav-title">Împarte pe Capitole</span>
+            <span class="nav-sub">Taie documente mari în părți</span>
+          </div>
+        </button>
+
+        <button class="nav-item" data-tab="compress">
+          <span class="nav-icon">⚡</span>
+          <div class="nav-text">
+            <span class="nav-title">Compresor Fișiere</span>
+            <span class="nav-sub">Micșorează PDF • DOCX • PPTX</span>
+          </div>
+        </button>
+      </nav>
+
+      <div class="nav-group-label" style="margin-top: 14px;">OCR &amp; UNELTE PRINT</div>
+      <nav class="nav-list">
+        <button class="nav-item" data-tab="ocr">
+          <span class="nav-icon">🔍</span>
+          <div class="nav-text">
+            <span class="nav-title">OCR (Scanări → Text)</span>
+            <span class="nav-sub">Extrage text din imagini / PDF</span>
+          </div>
+        </button>
+
+        <button class="nav-item" data-tab="tools">
+          <span class="nav-icon">🛠️</span>
+          <div class="nav-text">
+            <span class="nav-title">Print, Semnătură &amp; CSV</span>
+            <span class="nav-sub">Handout • Semnare • Crop A4</span>
+          </div>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="tip-card">
+          <div class="tip-header">
+            <span class="pulse-badge">PageFlow 3.0</span>
+            <span id="officeBadge" class="engine-badge">Engine Activ</span>
+          </div>
+          <p id="studioTipText">Poți face Zoom exact pe zona dorită cu Ctrl + Scroll (sau Pinch pe MacBook) fără să pierzi pagina!</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Dynamic Views Container -->
+    <main class="main-stage">
+
+      <!-- ==================== TAB 1: CONVERTOR UNIVERSAL ==================== -->
+      <section class="tab-view active" id="view-convert">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Convertor Universal PDF • PPTX • DOCX (cu Auto-OCR)</h1>
+            <p class="view-subtitle">Transformă prezentări PPTX în PDF sau Word, documente DOCX în PPTX, PDF-uri digitale sau scanate în Word/Slide-uri/PDF Căutabil și extrage media originală.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-ghost" id="btnClearConvertQueue">Curăță lista</button>
+            <button class="btn btn-primary" id="btnAddConvertFiles">+ Adaugă Fișiere</button>
+          </div>
+        </div>
+
+        <div class="combo-chips-bar">
+          <span class="chips-label">Combinații rapide:</span>
+          <button class="combo-chip" data-target="pdf">📄 Orice → PDF</button>
+          <button class="combo-chip" data-target="searchable_pdf">🔍 PDF Scanat / Imagine → PDF Căutabil (OCR)</button>
+          <button class="combo-chip" data-target="docx">📝 PDF (sau Scan) / PPTX → Word DOCX</button>
+          <button class="combo-chip" data-target="pptx">📊 PDF / Word / MD → PPTX</button>
+          <button class="combo-chip" data-target="png">🖼️ Pagini / Slide-uri → PNG HD</button>
+          <button class="combo-chip" data-target="media">📦 Extrage Imagini din PPTX / DOCX</button>
+        </div>
+
+        <div class="dropzone" id="convertDropzone">
+          <div class="dropzone-icon">📄✨📊</div>
+          <h3>Trage aici fișierele tale sau apasă pentru selectare</h3>
+          <p>Suportă <strong>PDF (inclusiv scanate cu imagini!), PPTX, PPT, DOCX, DOC, RTF, PNG, JPG, WEBP, TXT, MD, HTML</strong></p>
+        </div>
+
+        <div class="control-panel-card" id="convertControlsCard" style="display:none;">
+          <div class="control-row">
+            <div class="control-field">
+              <label>Transformă în formatul:</label>
+              <div class="format-pills" id="convertTargetPills">
+                <button class="fmt-pill active" data-fmt="pdf">PDF</button>
+                <button class="fmt-pill" data-fmt="searchable_pdf">🔍 PDF Căutabil (OCR)</button>
+                <button class="fmt-pill" data-fmt="pptx">PPTX</button>
+                <button class="fmt-pill" data-fmt="docx">DOCX</button>
+                <button class="fmt-pill" data-fmt="png">PNG (HD)</button>
+                <button class="fmt-pill" data-fmt="jpg">JPG</button>
+                <button class="fmt-pill" data-fmt="media">🖼️ Extrage Imagini</button>
+                <button class="fmt-pill" data-fmt="txt">TXT</button>
+                <button class="fmt-pill" data-fmt="md">Markdown</button>
+                <button class="fmt-pill" data-fmt="html">HTML</button>
+              </div>
+            </div>
+
+            <div class="control-suboptions" id="convertSubOptions">
+              <div class="subopt" id="optPdfToPptx" style="display:none;">
+                <label>Mod PDF → PPTX:</label>
+                <select id="selPdfToPptxMode" class="modern-select">
+                  <option value="visual">Slide-uri HD Vizuale + Note (100% fidel PDF)</option>
+                  <option value="editable">Slide-uri Editabile (Titlu + Puncte + Figură)</option>
+                </select>
+              </div>
+
+              <div class="subopt" id="optDocxToPptxTheme" style="display:none;">
+                <label>Temă Prezentare PPTX:</label>
+                <select id="selPptxTheme" class="modern-select">
+                  <option value="modern">Modern Cyan Slate</option>
+                  <option value="corporate">Corporate Royal Blue</option>
+                  <option value="dark">Dark Studio</option>
+                  <option value="emerald">Minimal Emerald</option>
+                  <option value="warm">Warm Paper</option>
+                </select>
+              </div>
+
+              <div class="subopt" id="optPdfToDocx" style="display:none;">
+                <label>Mod PDF → Word:</label>
+                <select id="selPdfToDocxMode" class="modern-select">
+                  <option value="editable">Text Editabil (Reflow + Auto-OCR)</option>
+                  <option value="visual">Text + Captură Vizuală Pagini</option>
+                </select>
+              </div>
+
+              <div class="subopt" id="optPageRangeFilter" style="display:none;">
+                <label>Interval Pagini (opț.):</label>
+                <input type="text" id="inpConvertPageRange" class="modern-input-sm" placeholder="Toate (sau ex: 1-10, 15)" style="width:165px;" />
+              </div>
+
+              <div class="subopt" id="optRenderDpi" style="display:none;">
+                <label>Claritate Randare:</label>
+                <select id="selConvertDpi" class="modern-select">
+                  <option value="1.45">Standard (Rapid)</option>
+                  <option value="1.85" selected>HD (Recomandat)</option>
+                  <option value="2.5">Ultra HD (Print / OCR Fin)</option>
+                </select>
+              </div>
+
+              <div class="subopt" id="optAutoOcrToggle" style="display:none;">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="chkConvertAutoOcr" checked />
+                  <span>🔍 Auto-OCR pentru pagini PDF cu imagini / scanate</span>
+                </label>
+              </div>
+
+              <div class="subopt" id="optImageExportZip" style="display:none;">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="chkExportImagesZip" />
+                  <span>Arhivează imaginile într-un fișier .ZIP</span>
+                </label>
+              </div>
+
+              <div class="subopt" id="optMergeImages" style="display:none;">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="chkMergeImagesSingle" checked />
+                  <span>Unește toate imaginile într-un singur document</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-bar-footer">
+            <span class="queue-summary" id="convertQueueSummary">0 fișiere pregătite</span>
+            <div class="btn-group">
+              <button class="btn btn-secondary" id="btnConvertAskWhere">📁 Convertește și Alege Folder...</button>
+              <button class="btn btn-accent btn-lg" id="btnStartConvert">🚀 Pornește Conversia</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="file-queue" id="convertQueueList"></div>
+      </section>
+
+      <!-- ==================== TAB 2: OCR & SCANĂRI PRO ==================== -->
+      <section class="tab-view" id="view-ocr" style="overflow:hidden;">
+        <div class="view-header compact-header">
+          <div>
+            <h1 class="view-title">OCR &amp; Scanări Pro — Recunoaștere Text din PDF-uri cu Imagini</h1>
+            <p class="view-subtitle">Extrage textul (inclusiv diacritice românești) din PDF-uri scanate, fotografii ale documentelor sau capturi de ecran și exportă ca <strong>PDF Căutabil</strong>, <strong>Word (.docx)</strong>, <strong>PPTX</strong> sau <strong>Text</strong>.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btnOcrPasteClipboard" title="Lipește direct o captură de ecran din Clipboard (Ctrl+V)">📋 Lipește Captură (Ctrl+V)</button>
+            <button class="btn btn-primary" id="btnOcrPickFiles">📂 Încarcă PDF Scanat / Imagini</button>
+          </div>
+        </div>
+
+        <!-- OCR Top Options Bar -->
+        <div class="ocr-options-strip">
+          <div class="quick-split-group">
+            <strong>Limba OCR:</strong>
+            <select id="selOcrLang" class="modern-select">
+              <option value="ro-RO">🌐 Română (ro-RO)</option>
+              <option value="en-US">🌐 Engleză (en-US)</option>
+              <option value="auto">✨ Auto (Sistem)</option>
+            </select>
+          </div>
+
+          <label class="checkbox-inline" style="margin-top:0;font-size:12.5px;">
+            <input type="checkbox" id="chkOcrEnhance" checked />
+            <span>✨ Curățare Scanare (Auto-Contrast, Clarificare &amp; Eliminare Umbre)</span>
+          </label>
+
+          <div class="quick-split-group">
+            <span>Pagini PDF (opț.):</span>
+            <input type="text" id="inpOcrPageRange" class="modern-input-sm" placeholder="Toate (ex: 1-15)" style="width:130px;padding:5px 9px;" />
+          </div>
+
+          <button class="btn btn-accent" id="btnStartOcr" style="margin-left:auto;">🔍 Pornește Recunoașterea OCR</button>
+        </div>
+
+        <!-- OCR Progress Bar -->
+        <div class="ocr-progress-box" id="ocrProgressPanel" style="display:none;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;">
+            <strong id="ocrProgressText">Procesare OCR...</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="ocrProgressBar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Empty Dropzone -->
+        <div class="dropzone" id="ocrDropzone" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+          <div class="dropzone-icon">🔍📄✨</div>
+          <h3>Trage aici un PDF scanat (cu imagini) sau fotografii PNG / JPG / WEBP</h3>
+          <p>Sau apasă <strong>Win + Shift + S</strong> pentru o captură de ecran și apoi apasă direct <strong>Ctrl + V</strong> aici pentru recunoaștere instantă!</p>
+        </div>
+
+        <!-- Active OCR Split Workspace -->
+        <div class="ocr-workspace" id="ocrWorkspace" style="display:none;">
+          <!-- Left: Page List + Image Preview -->
+          <div class="ocr-left-panel">
+            <div class="book-info-bar">
+              <strong id="ocrDocTitleBadge" style="font-size:12.5px;">Document_Scanat</strong>
+              <button class="btn btn-xs btn-ghost" id="btnOcrReset">Alt fișier</button>
+            </div>
+            <div class="ocr-left-body">
+              <div class="ocr-thumbs-col" id="ocrThumbsList"></div>
+              <div class="ocr-preview-box">
+                <span id="ocrActivePageLabel" style="font-size:11px;color:var(--text-secondary);">Previzualizare Pagina 1</span>
+                <div class="ocr-img-scroll">
+                  <img id="ocrActivePreviewImg" src="" alt="Preview OCR" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Editable OCR Text & One-Click Exports -->
+          <div class="ocr-right-panel">
+            <div class="ocr-editor-header">
+              <div class="viewer-mode-switch" id="ocrTextModeSwitch">
+                <button class="mode-pill active" data-otmode="single">📄 Pagina Selectată</button>
+                <button class="mode-pill" data-otmode="all">📚 Tot Textul Unificat</button>
+              </div>
+              <span class="pulse-badge" id="ocrWordStatsBadge">0 cuvinte</span>
+            </div>
+
+            <textarea id="txtOcrEditor" class="ocr-textarea" placeholder="Apasă pe „🔍 Pornește Recunoașterea OCR” (sau direct pe unul dintre butoanele de export de mai jos) pentru a extrage textul editabil din imagine..."></textarea>
+
+            <div class="ocr-export-bar">
+              <button class="btn btn-sm btn-secondary" id="btnOcrCopyText">📋 Copiază</button>
+              <button class="btn btn-sm btn-accent" id="btnOcrSaveSearchablePdf" title="Creează un PDF identic vizual peste care poți selecta text și căuta cu Ctrl+F!">📄 Salvează PDF Căutabil</button>
+              <button class="btn btn-sm btn-primary" id="btnOcrExportDocx">📝 Word (.DOCX)</button>
+              <button class="btn btn-sm btn-secondary" id="btnOcrExportPptx">📊 Slide-uri (.PPTX)</button>
+              <button class="btn btn-sm btn-secondary" id="btnOcrExportMd">Markdown (.MD)</button>
+              <button class="btn btn-sm btn-secondary" id="btnOcrExportTxt">Text (.TXT)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: MERGE & ORGANIZATOR PDF ==================== -->
+      <section class="tab-view" id="view-organizer">
+        <div class="view-header compact-header">
+          <div>
+            <h1 class="view-title">Merge &amp; Organizator Vizual PDF</h1>
+            <p class="view-subtitle">Unește fișiere PDF, Word, PowerPoint și imagini într-un singur PDF sau editează vizual paginile (rotire, reordonare, ștergere, watermark și numerotare).</p>
+          </div>
+          <div class="viewer-mode-switch" id="orgModeSwitch">
+            <button class="mode-pill active" data-omode="merge">📚 Unește Fișiere în 1 PDF</button>
+            <button class="mode-pill" data-omode="pages">🗂️ Editor Pagini, Watermark &amp; Metadate</button>
+          </div>
+        </div>
+
+        <div class="org-subpanel" id="orgMergePanel">
+          <div class="org-top-actions">
+            <button class="btn btn-primary" id="btnOrgAddMergeFiles">+ Adaugă Fișiere (PDF, DOCX, PPTX, Imagini)</button>
+            <button class="btn btn-ghost" id="btnOrgClearMerge">Golește lista</button>
+          </div>
+
+          <div class="dropzone compact-dropzone" id="orgMergeDropzone">
+            <div class="dropzone-icon">📚➕📄</div>
+            <h3>Trage aici mai multe documente PDF, DOCX, PPTX sau imagini pentru a le uni</h3>
+            <p>Poți schimba ordinea cu săgețile ↑ ↓ și chiar alege doar anumite pagini din fiecare document!</p>
+          </div>
+
+          <div class="control-panel-card" id="orgMergeControlsCard" style="display:none;">
+            <div class="control-row">
+              <div class="control-field" style="flex:1;min-width:260px;">
+                <label>Numele documentului PDF rezultat:</label>
+                <input type="text" id="inpOrgMergeTitle" class="modern-input-sm" style="width:100%;" placeholder="Ex: Dosar_Complet_Unit" />
+              </div>
+              <div class="btn-group" style="align-self:flex-end;">
+                <button class="btn btn-secondary" id="btnOrgMergeAsk">📁 Unește și Alege Locația...</button>
+                <button class="btn btn-accent btn-lg" id="btnOrgMergeNow">🚀 Unește într-un Singur PDF</button>
+              </div>
+            </div>
+            <div style="font-size:12px;color:var(--accent-emerald);font-weight:600;" id="orgMergeSummary">0 fișiere</div>
+          </div>
+
+          <div class="file-queue" id="orgMergeList"></div>
+        </div>
+
+        <div class="org-subpanel" id="orgPagesPanel" style="display:none;flex:1;min-height:0;">
+          <div class="dropzone" id="orgPagesDropzone">
+            <div class="dropzone-icon">🗂️🔄💧</div>
+            <h3>Încarcă un fișier PDF (sau DOCX / PPTX) pentru editarea paginilor</h3>
+            <p>Rotește paginile scanate greșit, șterge paginile nedorite, schimbă ordinea, adaugă Watermark, numerotare automată și editează metadatele PDF!</p>
+            <div style="margin-top:14px;">
+              <button class="btn btn-primary" id="btnOrgLoadPdf">📂 Alege Document</button>
+            </div>
+          </div>
+
+          <div class="org-pages-workspace" id="orgPagesWorkspace" style="display:none;">
+            <div class="splitter-right-preview">
+              <div class="preview-grid-toolbar" style="flex-wrap:wrap;">
+                <div>
+                  <strong id="orgDocInfoBadge" style="font-size:12.5px;">Document.pdf</strong>
+                  <span class="pulse-badge" id="orgActivePagesCount" style="margin-left:8px;">0 pagini</span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn btn-xs btn-secondary" id="btnOrgRotateAllLeft">↺ Rotește Tot -90°</button>
+                  <button class="btn btn-xs btn-secondary" id="btnOrgRotateAllRight">↻ Rotește Tot +90°</button>
+                  <button class="btn btn-xs btn-secondary" id="btnOrgAddBlankPage">📄+ Pagină Albă</button>
+                  <button class="btn btn-xs btn-secondary" id="btnOrgReverseOrder">⇅ Inversează</button>
+                  <button class="btn btn-xs btn-ghost" id="btnOrgResetPages">Resetează</button>
+                  <button class="btn btn-xs btn-primary" id="btnOrgChangeDoc">📂 Alt Fișier</button>
+                </div>
+              </div>
+              <div class="pdf-thumbs-grid" id="orgThumbsGrid"></div>
+            </div>
+
+            <aside class="org-inspector-panel">
+              <div class="org-insp-section">
+                <label class="checkbox-inline" style="margin-top:0;">
+                  <input type="checkbox" id="chkOrgWatermark" />
+                  <strong>💧 Adaugă Watermark pe Pagini</strong>
+                </label>
+                <input type="text" id="inpOrgWmText" class="modern-input-sm" placeholder="Ex: CONFIDENȚIAL / DRAFT" />
+                <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
+                  <select id="selOrgWmPos" class="modern-select">
+                    <option value="diagonal">Diagonal pe Centru</option>
+                    <option value="header">Antet Sus</option>
+                    <option value="footer">Subsol Jos</option>
+                  </select>
+                  <input type="color" id="inpOrgWmColor" value="#64748b" class="custom-color-input" title="Culoare watermark" />
+                </div>
+                <div class="quick-split-group" style="justify-content:space-between;">
+                  <span>Opacitate: <strong id="lblOrgWmOpacity">18%</strong></span>
+                  <input type="range" id="rngOrgWmOpacity" min="0.05" max="0.85" step="0.03" value="0.18" style="width:120px;accent-color:var(--accent-cyan);" />
+                </div>
+              </div>
+
+              <div class="org-insp-section">
+                <label class="checkbox-inline" style="margin-top:0;">
+                  <input type="checkbox" id="chkOrgPageNums" />
+                  <strong>🔢 Numerotează Paginile</strong>
+                </label>
+                <select id="selOrgPageNumFmt" class="modern-select">
+                  <option value="Pagina {n} din {total}">Pagina 1 din N</option>
+                  <option value="{n} / {total}">1 / N</option>
+                  <option value="- {n} -">- 1 -</option>
+                </select>
+                <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
+                  <select id="selOrgPageNumPos" class="modern-select">
+                    <option value="bottom-center">Jos — Centru</option>
+                    <option value="bottom-right">Jos — Dreapta</option>
+                    <option value="top-right">Sus — Dreapta</option>
+                  </select>
+                  <div class="quick-split-group">
+                    <span>Start:</span>
+                    <input type="number" id="inpOrgPageNumStart" value="1" min="1" class="mini-num-input" style="width:48px;" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="org-insp-section">
+                <strong style="font-size:12.5px;">🏷️ Metadate Document PDF</strong>
+                <input type="text" id="inpOrgMetaTitle" class="modern-input-sm" placeholder="Titlu document" />
+                <input type="text" id="inpOrgMetaAuthor" class="modern-input-sm" placeholder="Autor" />
+                <input type="text" id="inpOrgMetaSubject" class="modern-input-sm" placeholder="Subiect / Descriere" />
+                <input type="text" id="inpOrgMetaKeywords" class="modern-input-sm" placeholder="Cuvinte cheie (separate prin virgulă)" />
+              </div>
+
+              <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px;">
+                <button class="btn btn-secondary" id="btnOrgSaveAsk">📁 Salvează În...</button>
+                <button class="btn btn-accent btn-lg" id="btnOrgSaveNow">💾 Salvează PDF-ul Organizat</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: UNELTE & PRINT PDF / OFFICE ==================== -->
+      <section class="tab-view" id="view-tools">
+        <div class="view-header compact-header">
+          <div>
+            <h1 class="view-title">Unelte Specializate PDF • DOCX • PPTX</h1>
+            <p class="view-subtitle">Suita completă de instrumente avansate: Handout Print (mai multe slide-uri pe foaie), Semnătură Olografă, Decupare Margini, Alb-Negru Print, Extragere Tabele Excel și Înlocuire în Lot.</p>
+          </div>
+        </div>
+
+        <!-- 6 Power Tool Selector Cards -->
+        <div class="ptools-grid-nav">
+          <button class="ptool-nav-card active" data-ptool="handout">
+            <span class="ptool-icon">📑</span>
+            <strong>Handout Print (N-up)</strong>
+            <small>2, 3+Notițe, 4 sau 6 pe foaie A4</small>
+          </button>
+          <button class="ptool-nav-card" data-ptool="sign">
+            <span class="ptool-icon">✍️</span>
+            <strong>Semnătură &amp; Ștampilă</strong>
+            <small>Semnează olograf PDF / Word / PPTX</small>
+          </button>
+          <button class="ptool-nav-card" data-ptool="crop">
+            <span class="ptool-icon">📐</span>
+            <strong>Crop Margini &amp; Format A4</strong>
+            <small>Taie marginile albe sau aliniază A4</small>
+          </button>
+          <button class="ptool-nav-card" data-ptool="gray">
+            <span class="ptool-icon">🌑</span>
+            <strong>PDF Alb-Negru Print</strong>
+            <small>Grayscale &amp; contrast scanări</small>
+          </button>
+          <button class="ptool-nav-card" data-ptool="csv">
+            <span class="ptool-icon">📊</span>
+            <strong>Extrage Tabele → Excel</strong>
+            <small>Tabele din PDF / DOCX în .CSV</small>
+          </button>
+          <button class="ptool-nav-card" data-ptool="replace">
+            <span class="ptool-icon">🔍</span>
+            <strong>Replace în Lot &amp; Anonimizare</strong>
+            <small>DOCX/PPTX Replace + Metadate</small>
+          </button>
+        </div>
+
+        <!-- PANEL 1: HANDOUT N-UP -->
+        <div class="control-panel-card ptool-panel" id="ptool-handout">
+          <h3>📑 Generator Handout Print (Mai multe pagini / slide-uri pe o singură foaie A4)</h3>
+          <p style="font-size:12.5px;color:var(--text-secondary);">Ideal pentru printarea economică a prezentărilor PowerPoint sau a cursurilor PDF — păstrează claritatea vectorială 100%!</p>
+          <div class="control-row">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <button class="btn btn-primary" id="btnPickHandoutFile">📂 Alege PDF / PPTX / DOCX</button>
+              <strong id="lblHandoutFile" style="font-size:12.5px;color:var(--accent-cyan);">Niciun fișier selectat</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+              <div>
+                <label style="font-size:11.5px;color:var(--text-secondary);display:block;margin-bottom:4px;">Aranjare pe foaie A4:</label>
+                <select id="selHandoutLayout" class="modern-select">
+                  <option value="2up">2 pagini pe foaie (Portret)</option>
+                  <option value="3notes" selected>3 slide-uri + Linii pentru Notițe pe dreapta</option>
+                  <option value="4up">4 slide-uri pe foaie (2×2 Landscape)</option>
+                  <option value="6up">6 slide-uri pe foaie (2×3 Compact)</option>
+                </select>
+              </div>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="chkHandoutBorders" checked />
+                <span>Desenează chenar în jurul fiecărui slide</span>
+              </label>
+              <button class="btn btn-accent btn-lg" id="btnRunHandout">🚀 Generează PDF Handout</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2: SIGNATURE & DATE STAMP -->
+        <div class="control-panel-card ptool-panel" id="ptool-sign" style="display:none;">
+          <h3>✍️ Semnătură Olografă &amp; Dată pe Document</h3>
+          <div class="sign-tool-split">
+            <div class="sign-pad-col">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:12px;color:var(--text-secondary);">Desenează semnătura cu mouse-ul sau touchpad-ul:</span>
+                <div style="display:flex;gap:5px;">
+                  <button class="fmt-pill tools-ink-pill active" data-ink="#1d4ed8" style="padding:3px 9px;font-size:11px;">Albastru</button>
+                  <button class="fmt-pill tools-ink-pill" data-ink="#0f172a" style="padding:3px 9px;font-size:11px;">Negru</button>
+                  <button class="fmt-pill tools-ink-pill" data-ink="#dc2626" style="padding:3px 9px;font-size:11px;">Roșu</button>
+                </div>
+              </div>
+              <canvas id="toolsSigCanvas" width="460" height="150" class="sig-pad-canvas"></canvas>
+              <div style="display:flex;gap:8px;margin-top:6px;">
+                <button class="btn btn-xs btn-ghost" id="btnClearToolsSig">🗑️ Șterge Pânza</button>
+                <button class="btn btn-xs btn-secondary" id="btnUploadToolsSigImg">🖼️ Încarcă Semnătură PNG/JPG</button>
+              </div>
+            </div>
+
+            <div class="sign-opts-col">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button class="btn btn-primary" id="btnPickSignDoc">📂 Alege Document de Semnat</button>
+                <strong id="lblSignDoc" style="font-size:12.5px;color:var(--accent-cyan);">Niciun document selectat</strong>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div>
+                  <label style="font-size:11.5px;color:var(--text-secondary);">Aplică pe:</label>
+                  <select id="selSignTargetPages" class="modern-select" style="width:100%;margin-top:4px;">
+                    <option value="last">Ultima pagină</option>
+                    <option value="first">Prima pagină</option>
+                    <option value="all">Toate paginile</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:11.5px;color:var(--text-secondary);">Poziție pe pagină:</label>
+                  <select id="selSignPosition" class="modern-select" style="width:100%;margin-top:4px;">
+                    <option value="bottom-right">Dreapta — Jos</option>
+                    <option value="bottom-left">Stânga — Jos</option>
+                    <option value="bottom-center">Centru — Jos</option>
+                    <option value="top-right">Dreapta — Sus</option>
+                  </select>
+                </div>
+              </div>
+              <input type="text" id="inpSignerName" class="modern-input-sm" placeholder="Nume semnatar opțional (ex: Ion Popescu)" />
+              <label class="checkbox-inline" style="margin-top:0;">
+                <input type="checkbox" id="chkSignAddDate" checked />
+                <span>Adaugă automat data curentă sub semnătură</span>
+              </label>
+              <button class="btn btn-accent btn-lg" id="btnApplySignaturePdf">✍️ Semnează și Salvează PDF</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 3: CROP MARGINS & A4 RESIZE -->
+        <div class="control-panel-card ptool-panel" id="ptool-crop" style="display:none;">
+          <h3>📐 Decupare Margini Albe (Crop) &amp; Standardizare Format A4</h3>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btnPickCropDoc">📂 Alege PDF / DOCX / PPTX</button>
+            <strong id="lblCropDoc" style="font-size:12.5px;color:var(--accent-cyan);">Niciun fișier selectat</strong>
+            <select id="selCropMode" class="modern-select">
+              <option value="crop">✂️ Decupează marginile exterioare (în mm)</option>
+              <option value="a4-portrait">📄 Standardizează toate paginile la A4 Portret</option>
+              <option value="a4-landscape">📊 Standardizează toate paginile la A4 Landscape</option>
+            </select>
+          </div>
+
+          <div id="cropMarginsInputsRow" style="display:grid;grid-template-columns:repeat(4, 1fr);gap:12px;">
+            <div><label style="font-size:11.5px;color:var(--text-secondary);">Sus (mm):</label><input type="number" id="inpCropTop" value="12" min="0" max="100" class="modern-input-sm" style="width:100%;margin-top:4px;" /></div>
+            <div><label style="font-size:11.5px;color:var(--text-secondary);">Jos (mm):</label><input type="number" id="inpCropBottom" value="12" min="0" max="100" class="modern-input-sm" style="width:100%;margin-top:4px;" /></div>
+            <div><label style="font-size:11.5px;color:var(--text-secondary);">Stânga (mm):</label><input type="number" id="inpCropLeft" value="12" min="0" max="100" class="modern-input-sm" style="width:100%;margin-top:4px;" /></div>
+            <div><label style="font-size:11.5px;color:var(--text-secondary);">Dreapta (mm):</label><input type="number" id="inpCropRight" value="12" min="0" max="100" class="modern-input-sm" style="width:100%;margin-top:4px;" /></div>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="btn btn-accent btn-lg" id="btnRunCropResize">📐 Aplică și Salvează PDF</button>
+          </div>
+        </div>
+
+        <!-- PANEL 4: GRAYSCALE PRINT -->
+        <div class="control-panel-card ptool-panel" id="ptool-gray" style="display:none;">
+          <h3>🌑 Conversie Document în Alb-Negru (Print Economic &amp; Clarificare Scanări)</h3>
+          <div class="control-row">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <button class="btn btn-primary" id="btnPickGrayDoc">📂 Alege PDF / PPTX / DOCX Color</button>
+              <strong id="lblGrayDoc" style="font-size:12.5px;color:var(--accent-cyan);">Niciun fișier selectat</strong>
+            </div>
+            <label class="checkbox-inline" style="margin-top:0;">
+              <input type="checkbox" id="chkGrayHighContrast" checked />
+              <span>✨ Contrast ridicat (albește fundalul gri al copiilor xerox / scanărilor)</span>
+            </label>
+            <button class="btn btn-accent btn-lg" id="btnRunGrayscale">🌑 Generează PDF Alb-Negru</button>
+          </div>
+        </div>
+
+        <!-- PANEL 5: EXTRACT TABLES TO EXCEL CSV -->
+        <div class="control-panel-card ptool-panel" id="ptool-csv" style="display:none;">
+          <h3>📊 Extragere Automată Tabele din PDF sau Word (.DOCX) → Excel (.CSV)</h3>
+          <p style="font-size:12.5px;color:var(--text-secondary);">Detectează tabelele din fișierele Word sau coloanele aliniate din PDF și le salvează cu codare UTF-8 BOM (diacritice perfecte în Microsoft Excel).</p>
+          <div class="control-row">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <button class="btn btn-primary" id="btnPickCsvDoc">📂 Alege PDF sau Word (.DOCX)</button>
+              <strong id="lblCsvDoc" style="font-size:12.5px;color:var(--accent-cyan);">Niciun fișier selectat</strong>
+            </div>
+            <button class="btn btn-accent btn-lg" id="btnRunExtractCsv">📊 Extrage Tabelele în .CSV</button>
+          </div>
+        </div>
+
+        <!-- PANEL 6: BATCH FIND & REPLACE + METADATA SANITIZER -->
+        <div class="control-panel-card ptool-panel" id="ptool-replace" style="display:none;">
+          <h3>🔍 Căutare &amp; Înlocuire în Lot pentru Word (.DOCX) și PowerPoint (.PPTX)</h3>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btnPickBatchReplaceFiles">📂 Selectează Fișiere DOCX / PPTX</button>
+            <strong id="lblBatchReplaceFiles" style="font-size:12.5px;color:var(--accent-cyan);">0 fișiere selectate</strong>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr auto auto;gap:10px;align-items:center;">
+            <input type="text" id="inpBatchFind" class="modern-input-sm" placeholder="Text de căutat (ex: 2025)" />
+            <input type="text" id="inpBatchReplace" class="modern-input-sm" placeholder="Înlocuiește cu (ex: 2026)" />
+            <label class="checkbox-inline" style="margin-top:0;">
+              <input type="checkbox" id="chkBatchMatchCase" />
+              <span>Sensibil la majuscule</span>
+            </label>
+            <button class="btn btn-accent" id="btnRunBatchReplace">🔄 Înlocuiește în Toate</button>
+          </div>
+
+          <div style="border-top:1px solid var(--border-subtle);padding-top:14px;margin-top:4px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <strong style="font-size:13.5px;">🧹 Anonimizare &amp; Curățare Metadate Ascunse (PDF, DOCX, PPTX)</strong>
+              <p style="font-size:12px;color:var(--text-secondary);">Șterge numele autorului, ultimul editor, compania și datele ascunse înainte de a trimite un fișier.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button class="btn btn-secondary btn-sm" id="btnPickSanitizeFiles">📂 Alege Fișiere</button>
+              <span id="lblSanitizeFiles" style="font-size:12px;color:var(--text-muted);">0 selectate</span>
+              <button class="btn btn-primary btn-sm" id="btnRunSanitize">🧹 Curăță Metadatele</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: SPLITTER CAPITOLE ==================== -->
+      <section class="tab-view" id="view-split">
+        <div class="view-header compact-header">
+          <div>
+            <h1 class="view-title">Splitter Rapid Documente &amp; Cărți pe Capitole</h1>
+            <p class="view-subtitle">Împarte fișiere PDF, DOCX sau PPTX voluminoase în capitole individuale: auto-detectare Cuprins, click pe foarfecă între pagini și export în folder sau .ZIP.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btnLoadSplitBook">📚 Încarcă Document (PDF, DOCX, PPTX)</button>
+          </div>
+        </div>
+
+        <div class="dropzone" id="splitEmptyDropzone">
+          <div class="dropzone-icon">📖✂️📑</div>
+          <h3>Încarcă o carte, un manual, raport sau o prezentare mare</h3>
+          <p>Previzualizează toate paginile instant, importă automat capitolele din Cuprins sau apasă cu foarfeca ✂️ direct între pagini!</p>
+        </div>
+
+        <div class="splitter-workspace" id="splitterWorkspace" style="display:none;">
+          <div class="splitter-left-panel">
+            <div class="book-info-bar">
+              <div class="book-meta">
+                <strong id="splitBookName">Document.pdf</strong>
+                <span id="splitBookPageCount">0 pagini</span>
+              </div>
+              <div style="display:flex;gap:4px;">
+                <button class="btn btn-xs btn-secondary" id="btnSplitOpenInViewer" title="Deschide documentul în Viewer Studio">👁️ Viewer</button>
+                <button class="btn btn-xs btn-ghost" id="btnResetSplitBook" title="Încarcă alt fișier">Schimbă</button>
+              </div>
+            </div>
+
+            <div class="split-magic-box">
+              <button class="btn btn-magic-full" id="btnAutoOutlineChapters">
+                ✨ Detectează Automat Capitolele din Cuprins
+              </button>
+              <div class="quick-split-row">
+                <div class="quick-split-group">
+                  <span>La fiecare</span>
+                  <input type="number" id="inpSplitEveryN" value="25" min="1" max="1000" class="mini-num-input" />
+                  <span>pag.</span>
+                  <button class="btn btn-xs btn-secondary" id="btnSplitEveryN">Aplică</button>
+                </div>
+                <button class="btn btn-xs btn-secondary" id="btnAddChapterManual">+ Capitol Nou</button>
+              </div>
+              <div class="quick-range-box">
+                <input type="text" id="inpQuickRanges" class="modern-input-sm" placeholder="Rapid: ex. 1-20 Introducere, 21-48 Capitolul 2" />
+                <button class="btn btn-xs btn-secondary" id="btnApplyQuickRanges">Setează</button>
+              </div>
+            </div>
+
+            <div class="chapters-list-header">
+              <span>Capitole definite (<strong id="chaptersCountLabel">0</strong>)</span>
+              <button class="link-btn" id="btnClearChapters">Resetează</button>
+            </div>
+            <div class="chapters-scroll-list" id="chaptersListContainer"></div>
+
+            <div class="splitter-export-footer">
+              <label class="checkbox-inline" style="margin-top:0;font-size:12px;">
+                <input type="checkbox" id="chkSplitExportZip" />
+                <span>Arhivează toate capitolele într-un singur fișier <strong>.ZIP</strong></span>
+              </label>
+              <div class="selected-extract-bar" id="selectedPagesBar" style="display:none;">
+                <span id="selectedPagesCountText">0 pagini bifate</span>
+                <button class="btn btn-xs btn-primary" id="btnExtractSelectedPages">Extrage selecția în 1 PDF</button>
+              </div>
+              <div class="split-main-btns">
+                <button class="btn btn-secondary" id="btnExportChaptersAsk">📁 Salvează În...</button>
+                <button class="btn btn-accent" id="btnExportChaptersNow" style="flex:1;">✂️ Salvează Toate Capitolele</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="splitter-right-preview">
+            <div class="preview-grid-toolbar">
+              <span class="hint-pill">💡 Apasă pe <strong>✂️</strong> între două pagini pentru a împărți capitolul acolo, sau pe 🔍 pentru zoom (suportă Ctrl+Scroll)</span>
+              <div class="jump-page-box">
+                <span>Mergi la pag:</span>
+                <input type="number" id="inpSplitJumpPage" min="1" value="1" class="mini-num-input" />
+                <button class="btn btn-xs btn-ghost" id="btnSplitJumpGo">Salt</button>
+              </div>
+            </div>
+            <div class="pdf-thumbs-grid" id="splitThumbsGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 6: COMPRESOR SMART ==================== -->
+      <section class="tab-view" id="view-compress">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Compresor Inteligent PPTX • DOCX • PDF</h1>
+            <p class="view-subtitle">Redu dimensiunea prezentărilor mari, a documentelor cu fotografii de înaltă rezoluție sau a PDF-urilor scanate pentru trimitere rapidă pe email și cloud.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-ghost" id="btnClearCompressQueue">Curăță lista</button>
+            <button class="btn btn-primary" id="btnAddCompressFiles">+ Adaugă PPTX / DOCX / PDF</button>
+          </div>
+        </div>
+
+        <div class="compress-levels-grid">
+          <div class="level-card" data-level="light">
+            <div class="level-top">
+              <span class="level-icon">💎</span>
+              <span class="level-badge">Calitate Maximă</span>
+            </div>
+            <h4>Compresie Ușoară</h4>
+            <p>Ideală pentru prezentări, grafice și planșe detaliate (~190 DPI). Păstrează claritatea fină.</p>
+          </div>
+
+          <div class="level-card active" data-level="balanced">
+            <div class="level-top">
+              <span class="level-icon">⚡</span>
+              <span class="level-badge recommended">Recomandat</span>
+            </div>
+            <h4>Compresie Echilibrată</h4>
+            <p>Raport excelent calitate/dimensiune (~140 DPI). Reduce adesea fișierele cu 50%–75%.</p>
+          </div>
+
+          <div class="level-card" data-level="extreme">
+            <div class="level-top">
+              <span class="level-icon">🪶</span>
+              <span class="level-badge">Dimensiune Minimă</span>
+            </div>
+            <h4>Compresie Maximă</h4>
+            <p>Perfectă pentru limite stricte pe Email, Teams sau portaluri web (~100 DPI, optimizare agresivă).</p>
+          </div>
+        </div>
+
+        <div class="dropzone compact-dropzone" id="compressDropzone">
+          <div class="dropzone-icon">🗜️📉</div>
+          <h3>Trage aici fișiere PPTX, DOCX sau PDF pentru comprimare</h3>
+          <p>Optimizează automat imaginile interne din PPTX/DOCX și fluxurile PDF fără a strica structura documentului</p>
+        </div>
+
+        <div class="control-panel-card" id="compressActionCard" style="display:none;">
+          <div class="action-bar-footer">
+            <div class="savings-banner" id="totalSavingsBanner">Pregătit pentru optimizare</div>
+            <div class="btn-group">
+              <button class="btn btn-secondary" id="btnCompressAskWhere">📁 Comprimă și Alege Locația...</button>
+              <button class="btn btn-accent btn-lg" id="btnStartCompress">⚡ Comprimă Fișierele</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="file-queue" id="compressQueueList"></div>
+      </section>
+
+      <!-- ==================== TAB 7: MULTI-TAB VIEWER & STUDIO PRO ==================== -->
+      <section class="tab-view" id="view-viewer">
+        <div class="viewer-tabs-bar" id="viewerTabsBar" style="display:none;">
+          <div class="viewer-tabs-list" id="viewerTabsList"></div>
+          <button class="vtab-add-btn" id="btnViewerNewTab" title="Deschide încă un document într-un tab nou">+ Tab Nou</button>
+        </div>
+
+        <div class="studio-toolbar viewer-primary-toolbar">
+          <div class="studio-left-controls">
+            <button class="btn btn-primary btn-sm" id="btnViewerOpenDoc">📂 Deschide</button>
+            <button class="tool-btn" id="btnToggleViewerSidebar" title="Arată / Ascunde paginile laterale">📑</button>
+            <button class="tool-btn" id="btnViewerTwoPage" title="2 Pagini Alăturate (stil Carte)">📖</button>
+            <div class="viewer-mode-switch" id="viewerModeSwitch">
+              <button class="mode-pill active" data-vmode="canvas" title="Pagini PDF + Zoom + Adnotări">📄 Pagini</button>
+              <button class="mode-pill" data-vmode="slides" title="Prezentare slide cu slide &amp; laser pointer">📊 Slide-uri</button>
+              <button class="mode-pill" data-vmode="native" title="Mod citire text &amp; cuprins">📝 Text</button>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="btnToggleAnnotBar" title="Arată / Ascunde bara de desen, evidențiere și semnătură">✏️ Adnotări</button>
+          </div>
+
+          <!-- Navigation, OCR Page, Rotation, Filter, Zoom & Save -->
+          <div class="studio-right-controls">
+            <button class="btn btn-xs btn-primary" id="btnViewerOcrPage" title="Extrage textul prin OCR de pe pagina vizibilă">🔍 OCR</button>
+            <button class="tool-btn" id="btnViewerToggleSearch" title="Caută în document (Ctrl+F)">🔎</button>
+            <button class="tool-btn" id="btnViewerBookmark" title="Semn de carte pe pagina curentă">🔖</button>
+
+            <select id="selViewerFilter" class="modern-select" style="padding:4px 7px;font-size:11.5px;" title="Filtru confort vizual">
+              <option value="normal">☀️ Normal</option>
+              <option value="sepia">📜 Sepia</option>
+              <option value="night">🌙 Noapte</option>
+              <option value="contrast">◐ Contrast+</option>
+            </select>
+
+            <div class="zoom-controls">
+              <button class="tool-btn" id="btnViewerPrevPage" title="Pagina anterioară" style="width:24px;height:26px;">◀</button>
+              <input type="number" id="inpViewerPageJump" value="1" min="1" class="mini-num-input" style="width:42px;padding:2px 4px;" />
+              <span id="viewerPageTotalLbl" style="font-size:11px;color:var(--text-secondary);">/ 0</span>
+              <button class="tool-btn" id="btnViewerNextPage" title="Pagina următoare" style="width:24px;height:26px;">▶</button>
+            </div>
+
+            <button class="tool-btn" id="btnViewerRotateLeft" title="Rotește stânga (-90°)">↺</button>
+            <button class="tool-btn" id="btnViewerRotateRight" title="Rotește dreapta (+90°)">↻</button>
+
+            <div class="zoom-controls" title="Zoom (sau Ctrl+Scroll / Pinch pe Mac)">
+              <button class="tool-btn" id="btnZoomOut" title="Micșorează" style="width:24px;height:26px;">−</button>
+              <span id="viewerZoomLabel">120%</span>
+              <button class="tool-btn" id="btnZoomIn" title="Mărește" style="width:24px;height:26px;">+</button>
+              <button class="tool-btn" id="btnZoomFitWidth" title="Potrivește pe lățime" style="width:25px;height:26px;font-size:11.5px;">↔</button>
+              <button class="tool-btn" id="btnZoomFitPage" title="Potrivește pagina întreagă" style="width:25px;height:26px;font-size:11.5px;">↕</button>
+            </div>
+
+            <button class="tool-btn" id="btnViewerPrint" title="Printează (Ctrl+P)">🖨️</button>
+            <button class="btn btn-secondary btn-sm" id="btnExportCurrentPagePng" title="Salvează pagina curentă ca PNG">📸 PNG</button>
+            <button class="btn btn-secondary btn-sm electron-only" id="btnSaveAnnotatedAsk" title="Salvează PDF-ul într-un loc ales">Salvează Ca...</button>
+            <button class="btn btn-accent btn-sm" id="btnSaveAnnotatedNow">💾 Salvează PDF</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Drawing, Signature, Redact & Area OCR Bar -->
+        <div class="viewer-annot-subbar" id="viewerAnnotSubbar" style="display:none;">
+          <div class="drawing-palette" id="drawingPalette">
+            <button class="draw-tool active" data-tool="pan" title="Navigare / Trage pagina (V)">🖐️</button>
+            <button class="draw-tool" data-tool="pen" title="Stilou desen liber (P)">✒️</button>
+            <button class="draw-tool" data-tool="highlighter" title="Marker evidențiator (H)">🖍️</button>
+            <button class="draw-tool" data-tool="line" title="Linie dreaptă (L)">📏</button>
+            <button class="draw-tool" data-tool="arrow" title="Săgeată (A)">↗️</button>
+            <button class="draw-tool" data-tool="rect" title="Dreptunghi / Chenar (R)">▭</button>
+            <button class="draw-tool" data-tool="ellipse" title="Cerc / Elipsă (C)">◯</button>
+            <button class="draw-tool" data-tool="redact" title="Cenzurare / Anonimizare (X)">⬛</button>
+            <button class="draw-tool" data-tool="text" title="Notă text (T)">🔤</button>
+            <button class="draw-tool" data-tool="signature" title="Semnătură olografă">✍️</button>
+            <button class="draw-tool" data-tool="stamp" title="Ștampilă rapidă (S)">🏷️</button>
+            <select id="viewerStampSelect" class="stamp-mini-select" title="Text ștampilă">
+              <option value="✓ Aprobat">✓ Aprobat</option>
+              <option value="★ Important">★ Important</option>
+              <option value="⚠ Atenție">⚠ Atenție</option>
+              <option value="✗ Revizuire">✗ Revizuire</option>
+              <option value="? Întrebare">? Întrebare</option>
+            </select>
+            <button class="draw-tool" data-tool="ocr_snip" title="Decupează zonă OCR (O)">🎯</button>
+            <button class="draw-tool" data-tool="eraser" title="Radieră (E)">🧽</button>
+
+            <div class="palette-sep"></div>
+
+            <div class="color-swatches">
+              <button class="swatch active" data-color="#ef4444" style="background:#ef4444;" title="Roșu"></button>
+              <button class="swatch" data-color="#3b82f6" style="background:#3b82f6;" title="Albastru"></button>
+              <button class="swatch" data-color="#eab308" style="background:#eab308;" title="Galben Marker"></button>
+              <button class="swatch" data-color="#10b981" style="background:#10b981;" title="Verde"></button>
+              <button class="swatch" data-color="#a855f7" style="background:#a855f7;" title="Violet"></button>
+              <button class="swatch" data-color="#0f172a" style="background:#0f172a;border-color:#94a3b8;" title="Negru"></button>
+              <input type="color" id="viewerCustomColor" value="#ef4444" title="Culoare personalizată" class="custom-color-input" />
+            </div>
+
+            <div class="stroke-size-box" title="Grosime linie">
+              <input type="range" id="viewerStrokeWidth" min="1" max="24" value="3" />
+              <span id="viewerStrokeLabel">3px</span>
+            </div>
+
+            <div class="palette-sep"></div>
+
+            <button class="tool-btn" id="btnViewerUndo" title="Anulează (Ctrl+Z)">↩️</button>
+            <button class="tool-btn" id="btnViewerRedo" title="Refă (Ctrl+Y)">↪️</button>
+            <button class="tool-btn" id="btnViewerClearPage" title="Șterge desenele de pe pagina curentă">🗑️</button>
+          </div>
+        </div>
+
+        <div class="viewer-search-bar" id="viewerSearchBar" style="display:none;">
+          <div class="v-search-left">
+            <span>🔎</span>
+            <input type="text" id="inpViewerSearch" class="modern-input-sm" placeholder="Caută cuvânt sau expresie în tot documentul (Enter)..." style="width:270px;" />
+            <button class="btn btn-xs btn-secondary" id="btnViewerSearchPrev">◀ Anterior</button>
+            <button class="btn btn-xs btn-secondary" id="btnViewerSearchNext">Următor ▶</button>
+            <span id="viewerSearchCount" style="font-size:12px;color:var(--accent-cyan);font-weight:600;">0 rezultate</span>
+          </div>
+          <div class="v-search-right">
+            <span id="viewerStatsBadge" style="font-size:11.5px;color:var(--text-secondary);">—</span>
+            <button class="btn btn-xs btn-secondary" id="btnSendViewerDocToDual" title="Deschide acest document și în Dual Viewer">📖 Dual Viewer</button>
+            <button class="btn btn-xs btn-secondary" id="btnSendViewerDocToOrg" title="Editează paginile în Organizator">🧩 Pagini</button>
+            <button class="win-btn" id="btnViewerSearchClose" style="width:26px;height:26px;">✕</button>
+          </div>
+        </div>
+
+        <div class="dropzone viewer-empty-drop" id="viewerEmptyDropzone">
+          <div class="dropzone-icon">👁️📊🔍</div>
+          <h3>Deschide unul sau mai multe fișiere PDF, DOCX, PPTX, MD sau TXT</h3>
+          <p>Zoom rapid cu <strong>Ctrl + Scroll</strong>, vizualizare pe <strong>2 Pagini (📖)</strong>, decupare <strong>Zonă OCR (🎯)</strong>, <strong>Semnătură (✍️)</strong>, <strong>Slide Player (F5)</strong> și <strong>Tab-uri Multiple</strong>!</p>
+        </div>
+
+        <div class="viewer-body" id="viewerBody" style="display:none;">
+          <aside class="viewer-thumbs-sidebar" id="viewerThumbsSidebar"></aside>
+          <div class="viewer-scroll-stage" id="viewerScrollStage">
+            <div class="viewer-pages-stack" id="viewerPagesStack"></div>
+
+            <div class="slide-deck-stage" id="viewerSlideDeckStage" style="display:none;">
+              <div class="slide-canvas-frame" id="slideCanvasFrame">
+                <canvas id="slidePlayerCanvas"></canvas>
+                <div class="slide-laser-dot" id="slideLaserDot" style="display:none;"></div>
+              </div>
+              <div class="slide-presenter-bar">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button class="btn btn-sm btn-secondary" id="btnSlidePrev">◀ Anterior</button>
+                  <strong id="slideCounterLabel" style="min-width:110px;text-align:center;font-size:13px;">Slide 1 din 1</strong>
+                  <button class="btn btn-sm btn-primary" id="btnSlideNext">Următor ▶</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button class="btn btn-sm btn-secondary" id="btnSlideLaserToggle">🔴 Laser Pointer</button>
+                  <button class="btn btn-sm btn-secondary" id="btnSlideToggleNotes">🗒️ Note Prezentator</button>
+                  <button class="btn btn-sm btn-accent" id="btnSlideFullscreen">⛶ Prezentare Fullscreen (F5)</button>
+                </div>
+              </div>
+              <div class="slide-notes-panel" id="slideNotesPanel" style="display:none;">
+                <div id="slideNotesBody"></div>
+              </div>
+            </div>
+
+            <div class="viewer-native-container" id="viewerNativeContainer" style="display:none;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 8: DUAL VIEWER PARALEL ==================== -->
+      <section class="tab-view" id="view-compare" style="padding:0;gap:0;overflow:hidden;">
+        <div class="studio-toolbar">
+          <div class="studio-left-controls">
+            <strong style="font-size:14px;">📖 Dual Viewer — 2 Documente în Paralel</strong>
+            <span class="hint-pill">Suportă <strong>Ctrl + Scroll</strong> pentru zoom independent în fiecare panou!</span>
+          </div>
+          <div class="studio-right-controls">
+            <label class="checkbox-inline" style="margin-top:0;font-size:12px;margin-right:6px;" title="Când e debifat, fiecare document se derulează complet independent">
+              <input type="checkbox" id="chkDualSyncScroll" />
+              <span>🔗 Sincronizează Scroll-ul</span>
+            </label>
+            <select id="selDualFilter" class="modern-select" style="padding:4px 8px;font-size:11.5px;">
+              <option value="normal">☀️ Normal</option>
+              <option value="sepia">📜 Sepia</option>
+              <option value="night">🌙 Noapte</option>
+            </select>
+            <button class="btn btn-sm btn-secondary" id="btnDualSwapPanes">⇄ Inversează Stânga ↔ Dreapta</button>
+            <button class="btn btn-sm btn-accent" id="btnDualCompareText">🔍 Compară Textul (Diff)</button>
+          </div>
+        </div>
+
+        <div class="dual-split-container" id="dualSplitContainer">
+          <div class="dual-pane" id="dualPaneLeft" style="flex:0 0 50%;">
+            <div class="dual-pane-bar">
+              <button class="btn btn-xs btn-primary" id="btnDualOpenLeft">📂 Deschide A</button>
+              <span class="dual-doc-title" id="dualTitleLeft">Document A</span>
+              <div class="dual-pane-tools">
+                <span class="pulse-badge" id="dualPageBadgeLeft">—</span>
+                <button class="btn btn-xs btn-secondary" id="btnDualModeLeft">📝 Mod Text</button>
+                <button class="tool-btn" id="btnDualRotateLeft" title="Rotește +90°" style="width:26px;height:26px;">↻</button>
+                <button class="tool-btn" id="btnDualZoomOutLeft" style="width:24px;height:26px;">−</button>
+                <span id="dualZoomLblLeft" style="font-size:11px;font-weight:700;">105%</span>
+                <button class="tool-btn" id="btnDualZoomInLeft" style="width:24px;height:26px;">+</button>
+                <button class="win-btn" id="btnDualCloseLeft" style="width:24px;height:24px;">✕</button>
+              </div>
+            </div>
+            <div class="dropzone dual-empty-drop" id="dualDropLeft">
+              <div class="dropzone-icon">📄</div>
+              <h3>Document A (Stânga)</h3>
+              <p>Trage aici un PDF, DOCX, PPTX, MD sau TXT</p>
+            </div>
+            <div class="dual-scroll-stage" id="dualStageLeft" style="display:none;"></div>
+          </div>
+
+          <div class="dual-resizer" id="dualResizer" title="Trage stânga/dreapta pentru redimensionare"></div>
+
+          <div class="dual-pane" id="dualPaneRight" style="flex:1;">
+            <div class="dual-pane-bar">
+              <button class="btn btn-xs btn-primary" id="btnDualOpenRight">📂 Deschide B</button>
+              <span class="dual-doc-title" id="dualTitleRight">Document B</span>
+              <div class="dual-pane-tools">
+                <span class="pulse-badge" id="dualPageBadgeRight">—</span>
+                <button class="btn btn-xs btn-secondary" id="btnDualModeRight">📝 Mod Text</button>
+                <button class="tool-btn" id="btnDualRotateRight" title="Rotește +90°" style="width:26px;height:26px;">↻</button>
+                <button class="tool-btn" id="btnDualZoomOutRight" style="width:24px;height:26px;">−</button>
+                <span id="dualZoomLblRight" style="font-size:11px;font-weight:700;">105%</span>
+                <button class="tool-btn" id="btnDualZoomInRight" style="width:24px;height:26px;">+</button>
+                <button class="win-btn" id="btnDualCloseRight" style="width:24px;height:24px;">✕</button>
+              </div>
+            </div>
+            <div class="dropzone dual-empty-drop" id="dualDropRight">
+              <div class="dropzone-icon">📊</div>
+              <h3>Document B (Dreapta)</h3>
+              <p>Trage aici al doilea PDF, DOCX, PPTX, MD sau TXT</p>
+            </div>
+            <div class="dual-scroll-stage" id="dualStageRight" style="display:none;"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== SLIDE-OVER DRAWER: RECENT SAVED FILES ==================== -->
+  <div class="drawer-backdrop" id="historyBackdrop" style="display:none;"></div>
+  <aside class="history-drawer" id="historyDrawer">
+    <div class="drawer-header">
+      <h3>📂 Documente Recente</h3>
+      <button class="win-btn" id="btnCloseHistory">✕</button>
+    </div>
+    <div class="drawer-sub" style="display:flex;gap:6px;">
+      <button class="btn btn-secondary btn-sm" id="btnDrawerOpenFolder" style="flex:1;">Deschide Folderul Salvari/</button>
+      <button class="btn btn-ghost btn-sm" id="btnClearRecentHistory">Șterge Istoric</button>
+    </div>
+    <div class="drawer-list" id="recentFilesContainer"></div>
+  </aside>
+
+  <!-- ==================== MODAL: HIGH-RES PAGE INSPECTOR (SPLITTER) ==================== -->
+  <div class="modal-overlay" id="pagePreviewModal" style="display:none;">
+    <div class="modal-card preview-modal-card">
+      <div class="modal-header">
+        <h3 id="modalPageTitle">Previzualizare Pagina 1</h3>
+        <div class="modal-nav-btns">
+          <button class="btn btn-sm btn-secondary" id="btnModalPrevPage">◀ Pagina Anterioară</button>
+          <button class="btn btn-sm btn-accent" id="btnModalSplitHere">✂️ Începe Capitol Nou la Această Pagină</button>
+          <button class="btn btn-sm btn-secondary" id="btnModalNextPage">Pagina Următoare ▶</button>
+          <button class="win-btn" id="btnClosePageModal">✕</button>
+        </div>
+      </div>
+      <div class="modal-canvas-wrap">
+        <canvas id="modalPreviewCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TEXT DIFF COMPARISON (DUAL VIEWER) ==================== -->
+  <div class="modal-overlay" id="textDiffModal" style="display:none;">
+    <div class="modal-card preview-modal-card">
+      <div class="modal-header">
+        <div>
+          <h3>🔍 Comparare Conținut Text (Document A vs Document B)</h3>
+          <div id="diffSummaryStats" style="display:flex;gap:10px;align-items:center;margin-top:5px;flex-wrap:wrap;"></div>
+        </div>
+        <div class="modal-nav-btns">
+          <label class="checkbox-inline" style="margin-top:0;font-size:12px;">
+            <input type="checkbox" id="chkDiffOnlyChanges" checked />
+            <span>Arată doar diferențele</span>
+          </label>
+          <button class="win-btn" id="btnCloseDiffModal">✕</button>
+        </div>
+      </div>
+      <div class="diff-results-wrap" id="diffResultsContainer"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: VIEWER SIGNATURE PAD ==================== -->
+  <div class="modal-overlay" id="signaturePadModal" style="display:none;">
+    <div class="modal-card" style="background:var(--bg-surface-elevated);border:1px solid var(--border-strong);border-radius:16px;padding:20px;width:min(520px,92vw);display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>✍️ Desenează Semnătura Olografă</h3>
+        <button class="win-btn" id="btnCloseSigModal">✕</button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span style="font-size:12px;color:var(--text-secondary);">Culoare cerneală:</span>
+        <button class="fmt-pill sig-ink-btn active" data-ink="#1d4ed8" style="padding:4px 10px;font-size:11.5px;">Albastru</button>
+        <button class="fmt-pill sig-ink-btn" data-ink="#0f172a" style="padding:4px 10px;font-size:11.5px;">Negru</button>
+        <button class="fmt-pill sig-ink-btn" data-ink="#dc2626" style="padding:4px 10px;font-size:11.5px;">Roșu</button>
+      </div>
+      <canvas id="viewerSigCanvas" width="470" height="170" class="sig-pad-canvas"></canvas>
+      <div style="display:flex;justify-content:space-between;">
+        <button class="btn btn-ghost" id="btnClearSigPad">🗑️ Șterge</button>
+        <button class="btn btn-accent" id="btnSaveSigPad">✍️ Folosește Semnătura pe Pagină</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: VIEWER OCR SNIP / PAGE RESULT ==================== -->
+  <div class="modal-overlay" id="ocrSnipModal" style="display:none;">
+    <div class="modal-card" style="background:var(--bg-surface-elevated);border:1px solid var(--border-strong);border-radius:16px;padding:20px;width:min(680px,94vw);display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 id="ocrSnipTitle">🔍 Text Extras prin OCR</h3>
+        <button class="win-btn" id="btnCloseOcrSnipModal">✕</button>
+      </div>
+      <textarea id="txtOcrSnipResult" class="ocr-textarea" style="min-height:240px;"></textarea>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-secondary" id="btnExportOcrSnipDocx">📝 Salvează în Word (.DOCX)</button>
+        <button class="btn btn-accent" id="btnCopyOcrSnipText">📋 Copiază în Clipboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: COMMAND PALETTE (CTRL + K) ==================== -->
+  <div class="modal-overlay" id="cmdPaletteModal" style="display:none;align-items:flex-start;padding-top:11vh;">
+    <div class="cmd-palette-card">
+      <div class="cmd-input-row">
+        <span>⌘K</span>
+        <input type="text" id="inpCmdPalette" placeholder="Caută rapid orice unealtă, funcție OCR sau document recent..." />
+      </div>
+      <div class="cmd-list" id="cmdPaletteList"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Web Fallback Engine (active automatically when opened in a browser) -->
+  <script src="webApi.js"></script>
+  <!-- Renderer Modules -->
+  <script src="soundAndFx.js"></script>
+  <script src="pdfHelper.js"></script>
+  <script src="splitterView.js"></script>
+  <script src="viewerStudio.js"></script>
+  <script src="dualViewer.js"></script>
+  <script src="pdfOrganizer.js"></script>
+  <script src="ocrStudio.js"></script>
+  <script src="docTools.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
